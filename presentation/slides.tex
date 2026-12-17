@@ -1,0 +1,496 @@
+\documentclass[aspectratio=169]{beamer}
+\usepackage[T1]{fontenc}
+\IfFileExists{french.ldf}{\usepackage[french]{babel}}{}
+\usepackage{colortbl}
+\usepackage{tikz}
+\usetikzlibrary{positioning,calc,fit}
+\usetheme{Antibes}
+\setbeamertemplate{page number in head/foot}[totalframenumber]
+
+\title{University Exam Timetabling}
+\author{Muhammed Ali Karslı \quad Ayşe Selen Göğüş\\
+        Kylian Gousselot \quad Resul Sanberk Kalko}
+\date{}
+
+\newenvironment{resultheading}[1]{%
+  \setbeamertemplate{section in head/foot}{#1}%
+  \setbeamertemplate{subsection in head/foot}{Résultats}%
+}{}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Plan}
+  \tableofcontents
+\end{frame}
+
+\section{Modélisation}
+
+\begin{frame}{Version simplifiée du problème}
+  \centering
+  \large \(k\) créneaux ordonnés \quad\(\cdot\)\quad 1 créneau par examen
+
+  \vspace{1.2em}
+  \begin{columns}[t,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \centering
+      \textbf{Contrainte dure}
+
+      \medskip
+      Un étudiant passe au plus\\un examen par créneau.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \centering
+      \textbf{Préférence}
+
+      \medskip
+      Espacer les examens\\d'un même étudiant.
+    \end{column}
+  \end{columns}
+
+  \vspace{1.2em}
+  \small Salles, capacités et durées réelles laissées hors du modèle.
+  \note{Dans le problème réel, il faut tenir compte des horaires, des durées et des salles. Nous travaillons sur une liste fixe de créneaux connus et sur les inscriptions des étudiants. Chaque examen est placé dans un créneau. Plusieurs examens peuvent partager un créneau si leurs étudiants sont différents. Une fois l'affectation valide, nous préférons des intervalles plus longs entre les examens successifs d'un étudiant. La matrice de conflits de la diapositive suivante traduit la contrainte dure à partir des inscriptions.}
+\end{frame}
+
+\begin{frame}{Matrice de conflits}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.34\textwidth}
+      \centering
+      \small
+      \begin{tabular}{lc}
+        \textbf{Étudiant} & \textbf{Examens} \\
+        \hline
+        1 & A, B \\
+        2 & A, B \\
+        3 & B, C \\
+        4 & C, D
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.07\textwidth}
+      \centering\Large \(\longrightarrow\)
+    \end{column}
+    \begin{column}{0.59\textwidth}
+      \centering
+      \Large
+      \(
+      \begin{array}{c|rrrr}
+          & A & B & C & D \\
+        \hline
+        A & 0 & \alert{2} & 0 & 0 \\
+        B & \alert{2} & 0 & 1 & 0 \\
+        C & 0 & 1 & 0 & 1 \\
+        D & 0 & 0 & 1 & 0
+      \end{array}
+      \)
+    \end{column}
+  \end{columns}
+
+  \vspace{1.2em}
+  \centering
+  \(C_{ij}>0\) \(\Longrightarrow\) \textbf{créneaux différents}
+  \note{Notre modèle fixe le nombre de créneaux et place chaque examen dans un seul créneau. Les salles restent hors de l'algorithme. On construit la matrice à partir des inscriptions. Deux étudiants passent A et B, donc la case vaut deux. Même un seul étudiant en commun suffit à interdire le même créneau.}
+\end{frame}
+
+\section{Méthode gloutonne}
+
+\begin{frame}{Quel créneau pour C ?}
+  \centering
+  B est déjà au créneau 1.
+
+  \vspace{0.9em}
+  \renewcommand{\arraystretch}{2.2}
+  \setlength{\tabcolsep}{0.35em}
+  \begin{tabular}{r|c|c|c|c}
+    & \makebox[1.75cm]{\textbf{Créneau 1}}
+    & \makebox[1.75cm]{\textbf{Créneau 2}}
+    & \makebox[1.75cm]{\textbf{Créneau 3}}
+    & \textbf{Pénalité ajoutée} \\
+    \cline{2-5}
+    \shortstack[r]{Premier créneau\\admissible}
+    & \cellcolor{blue!14}\textbf{B}
+    & \cellcolor{orange!28}\textbf{C}
+    & & \(1\) \\
+    \cline{2-5}
+    \shortstack[r]{Choix par\\pénalité}
+    & \cellcolor{blue!14}\textbf{B}
+    & \cellcolor{green!13}\small Libre
+    & \cellcolor{orange!28}\textbf{C}
+    & \(\mathbf{0{,}5}\) \\
+    \cline{2-5}
+  \end{tabular}
+
+  \vspace{0.8em}
+  \small B et C ont un étudiant en commun.
+  \note{On choisit l'examen qui a le moins de créneaux admissibles. En cas d'égalité, on privilégie le plus grand nombre de voisins encore non placés, puis l'ordre des identifiants. Ici A et C ont deux choix, mais C a encore D comme voisin non placé. C partage un étudiant avec B. Le créneau 1 est donc interdit. La pénalité vaut un sans créneau libre et est divisée par deux pour chaque créneau libre supplémentaire. Elle est calculée sur les examens déjà placés.}
+\end{frame}
+
+\begin{frame}{Deux emplois du temps valides}
+  \centering
+  \renewcommand{\arraystretch}{2.2}
+  \setlength{\tabcolsep}{0.35em}
+  \begin{tabular}{r|c|c|c|c}
+    & \makebox[1.75cm]{\textbf{Créneau 1}}
+    & \makebox[1.75cm]{\textbf{Créneau 2}}
+    & \makebox[1.75cm]{\textbf{Créneau 3}}
+    & \textbf{Pénalité totale} \\
+    \cline{2-5}
+    \shortstack[r]{Premier créneau\\admissible}
+    & \cellcolor{blue!14}\textbf{B, D}
+    & \cellcolor{orange!28}\textbf{A, C}
+    & & \(4\) \\
+    \cline{2-5}
+    \shortstack[r]{Choix par\\pénalité}
+    & \cellcolor{blue!14}\textbf{B, D}
+    & \cellcolor{green!13}\small Libre
+    & \cellcolor{orange!28}\textbf{A, C}
+    & \(\mathbf{2}\) \\
+    \cline{2-5}
+  \end{tabular}
+  \note{Les deux lignes sont valides. Dans la première ligne, les quatre étudiants ont deux examens dans des créneaux consécutifs, soit quatre fois un point. Dans la seconde, chaque étudiant a un créneau de pause, soit quatre fois un demi-point. La fonction objectif additionne les pénalités entre examens successifs de chaque étudiant. Les choix gloutons sont définitifs. Sur un autre exemple de sept examens, les deux variantes se bloquent malgré l'existence d'un emploi du temps valide.}
+\end{frame}
+
+\section{Retour arrière}
+
+\begin{frame}{Une deuxième instance : 7 examens, 3 créneaux}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.5\textwidth}
+      \centering
+      \begin{tikzpicture}[every node/.style={circle, draw, thick, minimum size=7.5mm, font=\bfseries}]
+        \node (A) at (0,2.2) {A};
+        \node (C) at (-1.7,1.0) {C};
+        \node (B) at (-2.6,-0.6) {B};
+        \node (D) at (-0.9,-0.6) {D};
+        \node (E) at (0.9,0.4) {E};
+        \node (F) at (2.6,1.0) {F};
+        \node (G) at (1.9,-1.3) {G};
+        \draw (A)--(C) (A)--(E) (A)--(F) (B)--(C) (B)--(D) (C)--(D) (E)--(F) (F)--(G) (G)--(E);
+        \draw (B) to[bend right=25] (G);
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \centering
+      \small
+      \renewcommand{\arraystretch}{1.25}
+      \begin{tabular}{cl}
+        \textbf{Examen} & \textbf{Voisins} \\
+        \hline
+        A & C, E, F \\
+        B & C, D, G \\
+        C & A, B, D \\
+        D & B, C \\
+        E & A, F, G \\
+        F & A, E, G \\
+        G & B, E, F
+      \end{tabular}
+
+    \end{column}
+  \end{columns}
+  \note{Pour le retour arrière, on utilise une deuxième instance, plus difficile : sept examens et trois créneaux. Chaque arête correspond à un étudiant inscrit aux deux examens, donc ces examens doivent être dans des créneaux différents. On remarque deux triangles, B, C, D et E, F, G : dans chacun, les trois examens doivent occuper les trois créneaux. Un emploi du temps valide existe, mais les deux variantes gloutonnes se bloquent sur cette instance.}
+\end{frame}
+
+\begin{frame}{Retour arrière avec vérification en avant}
+  \centering
+  \begin{tikzpicture}[n/.style={draw, minimum width=12mm, minimum height=6mm, font=\small}]
+    \node[n] (r)  at (0,0)        {\(\varnothing\)};
+    \node[n] (a)  at (0,-1)       {\(A\to1\)};
+    \node[n] (c)  at (0,-2)       {\(C\to2\)};
+    \node[n] (b1) at (-1.5,-3)    {\(B\to1\)};
+    \node[n] (b3) at (1.5,-3)     {\(B\to3\)};
+    \node[n] (x1) at (-2.4,-4.2)  {\(F\to3\)};
+    \node[n] (x2) at (-0.6,-4.2)  {\(F\to2\)};
+    \node[n] (ok) at (1.5,-4.2)   {solution};
+    \draw (r)--(a)--(c) (c)--(b1) (c)--(b3);
+    \draw[dashed] (b1)--(x1) (b1)--(x2) (b3)--(ok);
+    \node[below=0pt of x1, font=\scriptsize, text=red] (g1) {\(G=\varnothing\)};
+    \node[below=0pt of x2, font=\scriptsize, text=red] (g2) {\(G=\varnothing\)};
+    \node[font=\scriptsize] at ($(g1)!0.5!(g2)+(0,-0.35)$) {Un domaine vide arrête la branche.};
+    \node[font=\scriptsize, align=center] at ($(b1)!0.5!(b3)$) {retour\\arrière};
+
+    \node[right=4mm of r, font=\small] {\(A,\dots,G : \{1,2,3\}\)};
+
+    \foreach \e [count=\i] in {C,E,F} {
+      \node[font=\small] (l\i) at (4.35,-1.6-\i*0.6+0.6) {\(\e\)};
+      \node[draw, fill=gray!25, minimum size=6mm, font=\small] (k\i) at (4.9,-1.6-\i*0.6+0.6) {1};
+      \node[draw, minimum size=6mm, font=\small] at (5.5,-1.6-\i*0.6+0.6) {2};
+      \node[draw, minimum size=6mm, font=\small] (m\i) at (6.1,-1.6-\i*0.6+0.6) {3};
+    }
+    \node[fit=(l1)(m1)(l3)(m3), inner sep=0pt] (t) {};
+    \draw[->, dotted, thick, gray] (a.east) -- (t.west);
+    \node[font=\small, above=1mm of t] {Après \(A\to1\) :};
+    \node[font=\footnotesize, text width=4.2cm, align=center, below=2mm of t] {%
+      Retirer le créneau choisi aux voisins non placés.};
+  \end{tikzpicture}
+
+  \note{La recherche garde pour chaque examen la liste des créneaux encore possibles, son domaine. Elle choisit l'examen avec la même règle MRV que la méthode gloutonne. À droite : après A vers un, on retire le créneau un à ses voisins C, E et F. À gauche, l'arbre de recherche sur l'exemple à sept examens, avec les étapes intermédiaires en pointillés. Sous B vers un, chaque tentative laisse G sans créneau, donc on abandonne la branche, on restitue les créneaux et on essaie B vers trois, qui mène à une solution. Si tout l'arbre est exploré sans solution, c'est une preuve qu'aucun emploi du temps n'existe, ce que la méthode gloutonne ne peut pas conclure.}
+\end{frame}
+
+\begin{frame}{Pourquoi la méthode gloutonne se bloque}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.46\textwidth}
+      \centering
+      \begin{tikzpicture}[
+          every node/.style={circle, draw, thick, minimum size=7.5mm, font=\bfseries},
+          s1/.style={fill=blue!20}, s2/.style={fill=orange!35}, s3/.style={fill=green!25},
+          open/.style={fill=gray!12, dashed}]
+        \node[s1] (A) at (0,2.2) {A};
+        \node[s2] (C) at (-1.7,1.0) {C};
+        \node[s1] (B) at (-2.6,-0.6) {B};
+        \node[s3] (D) at (-0.9,-0.6) {D};
+        \node[open] (E) at (0.9,0.4) {E};
+        \node[open] (F) at (2.6,1.0) {F};
+        \node[open] (G) at (1.9,-1.3) {G};
+        \draw (A)--(C) (A)--(E) (A)--(F) (B)--(C) (B)--(D) (C)--(D);
+        \draw[very thick, red!70!black] (E)--(F) (F)--(G) (G)--(E);
+        \draw (B) to[bend right=25] (G);
+      \end{tikzpicture}
+
+      \vspace{0.3em}
+      \scriptsize
+      \tikz\node[circle,draw,fill=blue!20,inner sep=2.5pt]{}; 1 \quad
+      \tikz\node[circle,draw,fill=orange!35,inner sep=2.5pt]{}; 2 \quad
+      \tikz\node[circle,draw,fill=green!25,inner sep=2.5pt]{}; 3 \quad
+      \tikz\node[circle,draw,dashed,fill=gray!12,inner sep=2.5pt]{}; non placé
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \small
+      \begin{enumerate}
+        \setlength{\itemsep}{0.5em}
+        \item \(A \to 1\), \(C \to 2\), \(\alert{B \to 1}\), \(D \to 3\)
+        \item \(A\) retire 1 à \(E, F\) ; \(B\) retire 1 à \(G\)
+        \item \(E, F, G\) : triangle, mais seulement \(\{2, 3\}\) \\
+              \(\Rightarrow\) \alert{impossible}
+        \item Retour arrière jusqu'à \(B\) : \(B \to 3\) \(\Rightarrow\) solution \\
+              (13 nœuds, 6 retours)
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+  \note{C'est l'exemple à sept examens où les deux variantes gloutonnes se bloquent. Avec A et B dans le créneau un, les examens E, F et G perdent tous le créneau un. Or ils forment un triangle : il leur faut trois créneaux différents, et il n'en reste que deux. La vérification en avant le détecte, la recherche remonte jusqu'à B et essaie le créneau trois, ce qui donne une solution. L'erreur, c'est B vers un, mais elle n'apparaît que plusieurs affectations plus tard. La méthode gloutonne, qui ne revient jamais en arrière, ne peut pas la corriger.}
+\end{frame}
+
+\section{Résultats}
+
+\begin{resultheading}{Méthode gloutonne}
+\begin{frame}{Le compromis sur 50 examens}
+  \centering
+  \small 20 instances synthétiques \enspace\textbullet\enspace 6 créneaux
+
+  \vspace{1em}
+  \normalsize
+  \renewcommand{\arraystretch}{1.45}
+  \begin{tabular}{lcc}
+    & \textbf{Premier créneau} & \textbf{Choix par pénalité} \\
+    \hline
+    Solutions valides & \(\mathbf{11/20}\) & \(7/20\) \\
+    Pénalité moyenne\textsuperscript{*} & \(142{,}21\) & \(\mathbf{130{,}30}\)
+  \end{tabular}
+
+  \vspace{1em}
+  \footnotesize \textsuperscript{*} Cinq instances résolues par les deux variantes.
+  \note{Au total, nous avons comparé les méthodes sur soixante instances synthétiques. Le choix guidé par la pénalité améliore le score moyen sur les instances communes des trois groupes, avec un temps médian supérieur. Le groupe de cinquante examens rend le compromis visible. Le score baisse sur les cas communs, mais la méthode termine moins souvent. Comme la taille, le nombre de créneaux et les inscriptions varient ensemble, ces résultats ne permettent pas d'isoler l'effet de la taille.}
+\end{frame}
+\end{resultheading}
+
+\begin{resultheading}{Retour arrière}
+\begin{frame}{Trouver une solution ou prouver qu'il n'y en a pas}
+  \centering
+  \small 20 instances synthétiques de 50 examens
+
+  \vspace{1em}
+  \normalsize
+  \renewcommand{\arraystretch}{1.45}
+  \begin{tabular}{lcc}
+    & \textbf{6 créneaux} & \textbf{5 créneaux} \\
+    \hline
+    Glouton (premier créneau) & \(11/20\) résolues & \(0/20\) résolue \\
+    Retour arrière & \(\mathbf{20/20}\) résolues & \(1\) résolue, \(\mathbf{19}\) \textbf{prouvées infaisables} \\
+    Nœuds (médiane) & \(50\) & \(\alert{3\,085}\)
+  \end{tabular}
+
+  \vspace{1em}
+  \footnotesize Retour arrière \(\Rightarrow\) \quad Complexité temporelle : \(O(k^n)\) nœuds \qquad Complexité spatiale : \(O(nk)\)
+  \note{Avec six créneaux, la recherche résout les vingt instances, y compris les neuf où la méthode gloutonne se bloque. Le plus souvent, elle n'a besoin que d'un nœud par examen, donc aucun retour arrière. Avec un créneau de moins, elle prouve que dix-neuf instances n'ont aucune solution. Mais cette preuve coûte cher : il faut explorer tout l'arbre, et le nombre médian de nœuds passe de cinquante à plus de trois mille. Dans le pire cas, le coût est exponentiel, car le problème est NP-complet. La recherche garantit la validité, pas la qualité : pour réduire la pénalité, on passe au recuit simulé.}
+\end{frame}
+\end{resultheading}
+\section{Recuit simulé}
+
+\begin{frame}{Deux mouvements qui gardent la validité}
+  \centering
+  \small État = emploi du temps \textbf{complet et valide} \enspace\textbullet\enspace départ = résultat du retour arrière
+
+  \vspace{0.9em}
+  \renewcommand{\arraystretch}{2.2}
+  \setlength{\tabcolsep}{0.35em}
+  \begin{tabular}{r|c|c|c|c}
+    & \makebox[1.75cm]{\textbf{Créneau 1}}
+    & \makebox[1.75cm]{\textbf{Créneau 2}}
+    & \makebox[1.75cm]{\textbf{Créneau 3}}
+    & \textbf{Pénalité} \\
+    \cline{2-5}
+    \shortstack[r]{État\\courant}
+    & \cellcolor{blue!14}\textbf{B, D}
+    & \cellcolor{green!13}\small Libre
+    & \cellcolor{orange!28}\textbf{A, C}
+    & \(2\) \\
+    \cline{2-5}
+    \shortstack[r]{Déplacer D\\vers 2}
+    & \cellcolor{blue!14}\textbf{B}
+    & \cellcolor{blue!14}\textbf{D}
+    & \cellcolor{orange!28}\textbf{A, C}
+    & \(2{,}5\) \\
+    \cline{2-5}
+    \shortstack[r]{Échanger\\1 et 3}
+    & \cellcolor{orange!28}\textbf{A, C}
+    & \cellcolor{green!13}\small Libre
+    & \cellcolor{blue!14}\textbf{B, D}
+    & \(2\) \\
+    \cline{2-5}
+  \end{tabular}
+
+  \vspace{0.8em}
+  \small Déplacement : seulement vers un créneau sans voisin de conflit.
+  \note{Le retour arrière donne un emploi du temps valide, mais ne réduit pas la pénalité. Le recuit simulé part de ce résultat et le modifie petit à petit. Chaque état est un emploi du temps complet et valide. On obtient un successeur de deux façons, chacune avec une probabilité d'un demi : déplacer un examen vers un créneau où aucun de ses voisins de conflit ne se trouve, ou échanger deux créneaux entiers. Les deux mouvements gardent toujours la validité. Sur l'exemple, déplacer D donne une pénalité plus élevée, et l'échange donne la même pénalité.}
+\end{frame}
+
+\begin{frame}{Accepter parfois un moins bon successeur}
+  \centering
+  \(\Delta E = P(\text{courant}) - P(\text{successeur})\)
+
+  \vspace{0.8em}
+  \begin{tabular}{ll}
+    \(\Delta E \geq 0\) & accepté \\
+    \(\Delta E < 0\) & accepté avec probabilité \(e^{\Delta E / T}\)
+  \end{tabular}
+
+  \vspace{1em}
+  \renewcommand{\arraystretch}{1.45}
+  \begin{tabular}{lccc}
+    Déplacer D vers 2 : \(\Delta E = -0{,}5\) & \(T = 2\) & \(T = 0{,}5\) & \(T = 0{,}1\) \\
+    \hline
+    Probabilité d'acceptation & \(0{,}78\) & \(0{,}37\) & \(\alert{0{,}007}\)
+  \end{tabular}
+
+  \vspace{1em}
+  \footnotesize \(T_0 = 2\) \enspace\textbullet\enspace \(T \leftarrow 0{,}999\,T\) \enspace\textbullet\enspace arrêt si \(T < 0{,}01\) \(\Rightarrow\) \(5\,296\) itérations \enspace\textbullet\enspace on garde le meilleur état
+  \note{On compare la pénalité du successeur à celle de l'état courant. Un successeur meilleur ou égal est toujours accepté. Un successeur moins bon est accepté avec une probabilité qui dépend de la température. Au début, la température est élevée : le déplacement de D est accepté trois fois sur quatre, ce qui permet de sortir d'un minimum local. À la fin, presque jamais : on se comporte comme l'escalade. Comme on accepte parfois des dégradations, on garde le meilleur état rencontré et on le renvoie à la fin.}
+\end{frame}
+
+\begin{frame}{Pourquoi échanger des créneaux ?}
+  \centering
+  \small Instance de 20 examens, 4 créneaux \enspace\textbullet\enspace en médiane, \(0{,}5\) examen sur 20 peut être déplacé
+
+  \vspace{1em}
+  \normalsize
+  \renewcommand{\arraystretch}{1.45}
+  \begin{tabular}{lcc}
+    & \textbf{Déplacements seuls} & \textbf{Déplacements + échanges} \\
+    \hline
+    Mouvements acceptés & \(\alert{0}/5\,296\) & \(472/5\,296\) \\
+    Pénalité & \(78{,}25 \to 78{,}25\) & \(78{,}25 \to \mathbf{74{,}25}\)
+  \end{tabular}
+  \note{Avec seulement quatre créneaux, presque chaque examen a un voisin de conflit dans tous les autres créneaux. Le déplacement d'un examen est alors impossible, et le recuit reste bloqué sur l'état de départ. L'échange de deux créneaux entiers ne crée jamais de conflit, mais il change les écarts entre les examens des étudiants. Il débloque la recherche et réduit la pénalité.}
+\end{frame}
+
+\begin{resultheading}{Recuit simulé}
+\begin{frame}{Résultats sur 60 instances}
+  \centering
+  \small Départ = retour arrière \enspace\textbullet\enspace 20 instances par ligne \enspace\textbullet\enspace graine 0
+
+  \vspace{1em}
+  \normalsize
+  \renewcommand{\arraystretch}{1.45}
+  \begin{tabular}{rcccc}
+    \textbf{Examens} & \textbf{Départ} & \textbf{Recuit} & \textbf{Gain} & \textbf{Glouton B}\textsuperscript{*} \\
+    \hline
+    20  & \(74{,}67\)  & \(\mathbf{72{,}15}\)  & \(3{,}4\,\%\)  & \(74{,}75\) \\
+    50  & \(148{,}89\) & \(\mathbf{131{,}84}\) & \(11{,}4\,\%\) & \(132{,}41\) \\
+    100 & \(290{,}26\) & \(\mathbf{184{,}68}\) & \(\alert{36{,}4\,\%}\) & \(196{,}69\)
+  \end{tabular}
+
+  \vspace{1em}
+  \footnotesize 5 graines : écart-type \(\approx 1\) point \enspace\textbullet\enspace temps : \(0{,}15\) à \(1{,}2\) s par exécution \\
+  \textsuperscript{*} Moyenne sur les instances résolues par le glouton B (19, 7 et 20).
+  \note{Le recuit améliore le point de départ dans les trois groupes, et le gain augmente avec le nombre de créneaux : avec plus de créneaux libres, plus d'examens peuvent bouger. Sa pénalité moyenne est inférieure à celle du glouton guidé par la pénalité, même si cette comparaison n'est pas appariée. Le résultat varie peu avec la graine. Le prix est le temps : jusqu'à 1,2 seconde, contre moins de vingt millisecondes pour les méthodes constructives. Les paramètres sont choisis de manière empirique et l'optimalité n'est pas garantie.}
+\end{frame}
+\end{resultheading}
+
+\section{Visualisation}
+
+\begin{frame}{Visualisation et démonstration}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.36\textwidth}
+      \textbf{Jouer}\\
+      {\small Glisser-déposer, conflits et pénalité en direct}
+
+      \medskip
+      \textbf{Algorithme pas à pas}\\
+      {\small Impasse et retour arrière}
+
+      \medskip
+      {\footnotesize Même validateur et même score que nos expériences.}
+
+      \medskip
+      \href{http://127.0.0.1:8000}{\beamerbutton{Ouvrir la démo}}
+    \end{column}
+    \begin{column}{0.62\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{demo_impasse.png}
+
+      {\scriptsize Retour arrière sur sept examens : G n'a plus aucun créneau.}
+    \end{column}
+  \end{columns}
+  \note{Démarrer le serveur avant la présentation. Dans Jouer, placer A et B au même créneau pour afficher le conflit, puis charger le planning de référence. Dans Algorithme pas à pas, ouvrir l'instance à sept examens et montrer le domaine vide de G, puis le retour jusqu'à B.}
+\end{frame}
+
+\section{Bilan}
+
+\begin{frame}{Trois méthodes complémentaires}
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.5}
+  \begin{tabular}{lccc}
+    & \textbf{Glouton} & \textbf{Retour arrière} & \textbf{Recuit simulé} \\
+    \hline
+    Faisabilité & Peut se bloquer & Solution, preuve ou limite & Solution requise au départ \\
+    Pénalité & réduite (variante B) & non optimisée & \(-36{,}4\,\%\) (100 ex.) \\
+    Temps au pire & \(O(P+n^3+nkC)\) & \(O(P+n^2 k^n)\) & \(O(P+IC)\)
+  \end{tabular}
+
+  \vspace{0.7em}
+  \footnotesize \(n\) examens, \(k\) créneaux (\(2\leq k\leq n\) dans nos expériences), \(I\) itérations du recuit
+
+  \smallskip
+  \footnotesize \(P\) coût de préparation, \(C\) coût du calcul d'une pénalité.
+  Le terme \(nkC\) concerne le glouton B.
+
+  \vspace{0.7em}
+  \small Retour arrière pour \textbf{trouver}, recuit simulé pour \textbf{améliorer}.
+  \note{On compare des bornes en temps pour le code utilisé, avec au moins deux créneaux et au plus autant de créneaux que d'examens. Le coût P comprend notamment la construction de la matrice de conflits et le parcours initial des inscriptions. Pour le glouton, la recherche des placements est bornée par \(O(n^2(n+k))\), donc par \(O(n^3)\) dans nos expériences. La variante B peut en plus évaluer jusqu'à \(nk\) placements, pour un coût maximal \(C\) par placement. Pour le retour arrière, on borne le nombre de nœuds par \(O(k^n)\) et le travail par nœud par \(O(n^2+k\log k)\), donc \(O(n^2)\) dans nos expériences. Pour le recuit, la construction d'un voisin coûte \(O(n+k)\) et son évaluation coûte au plus \(C\). Le calcul de la pénalité parcourt au moins les examens et leurs inscriptions. Il absorbe donc le coût \(O(n+k)\), d'où \(O(P+IC)\) pour \(I\geq 1\). Le coût d'obtention de la solution de départ est celui du retour arrière. Si on évalue toute la chaîne, on additionne les deux coûts.}
+\end{frame}
+\begin{frame}
+  \centering
+  \Large Questions ?
+\end{frame}
+
+\begin{frame}
+  \centering
+  \Large Merci pour votre attention !
+\end{frame}
+
+\begin{frame}{Secours : mode Jouer}
+  \centering
+  \includegraphics[width=0.75\textwidth,height=0.80\textheight,keepaspectratio]{demo_jouer.png}
+  \note{Capture de secours : le planning de référence est chargé, il est valide et sa pénalité vaut deux.}
+\end{frame}
+
+\begin{frame}{Secours : retour arrière sur sept examens}
+  \centering
+  \includegraphics[width=0.80\textwidth,height=0.80\textheight,keepaspectratio]{demo_impasse.png}
+  \note{Capture de secours : à l'étape treize, G n'a plus aucun créneau possible.}
+\end{frame}
+
+\end{document}
